@@ -2,6 +2,7 @@
 """동행복권 사이트에서 로또 6/45 전 회차 당첨번호를 받아 lotto.csv로 저장한다."""
 import csv
 import json
+import time
 import urllib.request
 
 BASE = "https://www.dhlottery.co.kr/lt645/"
@@ -9,8 +10,14 @@ BASE = "https://www.dhlottery.co.kr/lt645/"
 
 def get(path):
     req = urllib.request.Request(BASE + path, headers={"User-Agent": "lotto-fetch"})
-    with urllib.request.urlopen(req, timeout=60) as res:
-        return json.load(res)["data"]["list"]
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as res:
+                return json.load(res)["data"]["list"]
+        except OSError:  # 일시적인 접속 끊김은 잠시 후 다시 시도
+            if attempt == 3:
+                raise
+            time.sleep(15 * (attempt + 1))
 
 
 def main():
